@@ -55,11 +55,11 @@ class Light(Channel):
 
     @staticmethod
     def _get_name(registers):
-        return registers[16:32].decode().rstrip('/x0')
+        return registers[16:32].split(b'\x00', 1)[0].decode(errors='replace')
 
     async def name(self):
         reg_data = await self.node.read_reg(self.index, 0x10, 0x10)
-        return reg_data.decode().rstrip('/x0')
+        return reg_data.split(b'\x00', 1)[0].decode(errors='replace')
 
     async def enabled(self):
         return await self.node.read_reg(self.index, 0x03, 0x01) != b'\00'
@@ -87,11 +87,11 @@ class Switch(Channel):
 
     @staticmethod
     def _get_name(registers):
-        return registers[16:32].decode().rstrip('/x0')
+        return registers[16:32].split(b'\x00', 1)[0].decode(errors='replace')
 
     async def name(self):
         reg_data = await self.node.read_reg(self.index, 0x10, 0x10)
-        return reg_data.decode().rstrip('/x0')
+        return reg_data.split(b'\x00', 1)[0].decode(errors='replace')
 
     async def quick_set(self, zone, subzone, name):
         write = True

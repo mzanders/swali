@@ -24,7 +24,7 @@ class Node:
     async def init(self):
         self.version = Version(await read_reg(self.gw, self.nick, 0, STD_REG_FW_MAJOR, 3))
         if self.mdf is None:
-            self.mdf = (await read_reg(self.gw, self.nick, 0, STD_REG_MDF, 32)).decode().rstrip('/x0')
+            self.mdf = (await read_reg(self.gw, self.nick, 0, STD_REG_MDF, 32)).split(b'\x00', 1)[0].decode(errors='replace')
         if self.guid is None:
             self.guid = Guid(await read_reg(self.gw, self.nick, 0, STD_REG_GUID, 16))
 
