@@ -425,7 +425,11 @@ static void vscp_process_protocol_event(vscp_event_t * event)
         break;
 
     case VSCP_TYPE_PROTOCOL_SET_NICKNAME:
-        if ((event->size == 2) && (event->data[0] == nickname))
+        // 0x00 is reserved for the master, 0xFF means "no nickname": refuse
+        // both (no NICKNAME_ACCEPTED is sent, the old nickname stays)
+        if ((event->size == 2) && (event->data[0] == nickname) &&
+                (event->data[1] != VSCP_NICKNAME_MASTER) &&
+                (event->data[1] != VSCP_NICKNAME_FREE))
         {
             nickname = event->data[1];
             vscp_set_msg_value(VSCP_MSG_NICKNAME, 0, nickname);
