@@ -137,7 +137,10 @@ void swali_output_handle_event(swali_output_data_t * data, vscp_event_t * event)
         {
             if (data->state == 0)
             {
-                data->state = 1 + event->data[0]; // switch the state on
+                // switch the state on: data[0] 0 = on, 1 = fast flash,
+                // 2 = slow flash; anything else is plain on (255 would
+                // otherwise wrap state to 0 = off)
+                data->state = (event->data[0] <= 2) ? 1 + event->data[0] : 1;
             }
             else
             {
