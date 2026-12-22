@@ -77,6 +77,55 @@ bootloader. The comment in `canio.asm` says the device never leaves the
 bootloader with `WRTB = ON`, so an address check is the safer route. Also
 consider a stronger check of the image than the current additive checksum.
 
+## Compiler warnings
+
+From the XC8 v1.34 build of beijing and paris (`container/run.sh make -C
+prj/<board>`). Warnings in `ecan.c` are left alone, because it's Microchip's
+library and unchanged.
+
+### Bug: received VSCP class loses bit 8
+`vscp_receive_event()` in `src/common/vscp/vscp.c` (warnings 751 and 752):
+
+    event->vscp_class = (uint8_t)((id >> 16) & 0x1ff);
+
+`vscp_class` is a `uint16_t` and the class in the CAN ID is 9 bits, but the
+cast keeps only 8. An incoming event with a class of 256–511 is handled as
+class 0–255; class 276, for example, is read as 20 (CLASS1_INFORMATION). Fix:
+cast to `uint16_t`, or drop the cast.
+
+### Check: systick reload value
+`systick.c`, both `WriteTimer0(TIMER0_RELOAD_VALUE)` calls (warnings 751 and
+752). `TIMER0_RELOAD_VALUE` is `0xFFFF - (_XTAL_FREQ/4000)`, a `long` constant
+passed to a 16-bit timer. The value (55535) fits, so this is most likely only
+the type. Two related points:
+- for exactly 10000 counts per tick it should be `0x10000 - 10000`; now it's
+  10001 counts
+- the reload happens inside the ISR, so the counts since the overflow are lost
+  and every tick runs a little long
+
+Define the constant as a `uint16_t`, and consider adding the reload value to
+TMR0 instead of overwriting it.
+
+### Set the missing config words
+Warning 1311 for config words 0x300005 (CONFIG3H: `MCLRE`, `LPT1OSC`,
+`PBADEN`), 0x300008 (CONFIG5L: `CP0`..`CP3`) and 0x30000A (CONFIG6L:
+`WRT0`..`WRT3`). The compiler uses the erased defaults: MCLR enabled, PORTB
+analog at reset (`init_platform` sets `ADCON1` later), no code or write
+protection. Set them explicitly in both `main.c` files so the fuses are
+deliberate. `WRT0`..`WRT3` relate to the bootloader item above.
+
+### Unused function
+`can_add_rx_filter()` in `can.c` is never called (warning 520). Either use it
+to filter in hardware, or remove it.
+
+### Noise
+The remaining warnings are 752, "conversion to shorter data type". Almost all
+come from C integer promotion: `uint8_t` arithmetic, `~flag`, `VSCP_GET | x`,
+and `uint16_t` page or index values passed as `uint8_t` after a range check
+(`swali_read_reg`/`swali_write_reg` check `page < NUM_CHANNELS` first). None of
+them changes behaviour. Add explicit casts only if you want a clean build, so
+that new warnings stand out.
+
 ## Housekeeping
 
 ### GUID depends on patching the serial number
