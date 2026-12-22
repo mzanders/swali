@@ -955,7 +955,7 @@ static uint8_t vscp_get_msg_value(uint8_t type, uint8_t index, uint8_t * value)
         return 1;
     }
 
-    value = 0;
+    *value = 0;
     return 0;
 }
 
