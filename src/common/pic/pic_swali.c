@@ -37,7 +37,7 @@ char config_data[256];
 const uint16_t config_data_size = sizeof(config_data);
 
 // Set your GUID base address in the linker option called "SERIAL"
-// or use HEXMATE: ./hexmate ~/paris.hex +-serial=FF000003@7fc > ~/FF000003.hex
+// or use HEXMATE: ./hexmate ~/paris.hex +-serial=FF000003@7FC0 > ~/FF000003.hex
 extern const int _serial0;
 // Adapt to suit your GUID base (ie first 12 bytes)
 const uint8_t vscp_guid_base[12] = {0x00, 0x00, 0x00, 0x00,
