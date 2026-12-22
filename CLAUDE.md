@@ -46,8 +46,9 @@ XC8 is not installed on the host. Always build in the container:
 
 ## Things to know
 
-- **Line endings are LF** everywhere, including the MPLAB `nbproject/` XML
-  files. MPLAB X may write those back with CRLF: don't commit that.
+- **Line endings are LF** everywhere, enforced by `.gitattributes`. If MPLAB
+  X writes its `nbproject/` files back with CRLF, git converts them to LF when
+  they're staged.
 - **`ecan.c` is Microchip's ECAN library (AN878 v1.0)**, the same as the copy
   in the upstream vscp_firmware repo except for `#include <xc.h>`. Don't change
   it; put workarounds in `can.c`.
