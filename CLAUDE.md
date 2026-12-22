@@ -46,10 +46,8 @@ XC8 is not installed on the host. Always build in the container:
 
 ## Things to know
 
-- **Line endings are mixed.** Most of `src/` is CRLF, some files are LF
-  (`can.c`, `pic_swali.c`, ...). Keep each file's existing endings. The Edit
-  tool preserves them; Python `open().write()` and similar rewrite them to LF.
-  Run `file <path>` to check.
+- **Line endings are LF** everywhere, including the MPLAB `nbproject/` XML
+  files. MPLAB X may write those back with CRLF: don't commit that.
 - **`ecan.c` is Microchip's ECAN library (AN878 v1.0)**, the same as the copy
   in the upstream vscp_firmware repo except for `#include <xc.h>`. Don't change
   it; put workarounds in `can.c`.
