@@ -53,7 +53,7 @@ void initialize_config_data(void)
     if (config_data[CONFIG_BOOT] != 0xAA)
     {
         // invalid data? clear it out!
-        for (int i = 0; i < sizeof(config_data); i++)
+        for (uint16_t i = 0; i < sizeof(config_data); i++)
         {
             config_data[i] = 0;
         }
