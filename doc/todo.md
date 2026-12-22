@@ -83,16 +83,6 @@ From the XC8 v1.34 build of beijing and paris (`container/run.sh make -C
 prj/<board>`). Warnings in `ecan.c` are left alone, because it's Microchip's
 library and unchanged.
 
-### Bug: received VSCP class loses bit 8
-`vscp_receive_event()` in `src/common/vscp/vscp.c` (warnings 751 and 752):
-
-    event->vscp_class = (uint8_t)((id >> 16) & 0x1ff);
-
-`vscp_class` is a `uint16_t` and the class in the CAN ID is 9 bits, but the
-cast keeps only 8. An incoming event with a class of 256–511 is handled as
-class 0–255; class 276, for example, is read as 20 (CLASS1_INFORMATION). Fix:
-cast to `uint16_t`, or drop the cast.
-
 ### Check: systick reload value
 `systick.c`, both `WriteTimer0(TIMER0_RELOAD_VALUE)` calls (warnings 751 and
 752). `TIMER0_RELOAD_VALUE` is `0xFFFF - (_XTAL_FREQ/4000)`, a `long` constant

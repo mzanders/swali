@@ -403,7 +403,7 @@ static int vscp_receive_event(vscp_event_t * event)
     {    
         event->nickname = (uint8_t) (id & 0x0ff);
         event->vscp_type = (uint8_t)((id >> 8) & 0xff);
-        event->vscp_class = (uint8_t)((id >> 16) & 0x1ff);
+        event->vscp_class = (uint16_t)((id >> 16) & 0x1ff);
         event->priority = (uint8_t) ((id >> 26) & 0x07);
         return 1;
     }
