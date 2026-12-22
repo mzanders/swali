@@ -1,0 +1,5 @@
+# Give the plugdev group access to Microchip USB tools (ICD3 and others), so
+# that a rootless container can use them. Install on the host:
+#   sudo cp container/99-microchip-icd3.rules /etc/udev/rules.d/
+#   sudo udevadm control --reload && sudo udevadm trigger
+SUBSYSTEM=="usb", ATTR{idVendor}=="04d8", GROUP="plugdev", MODE="0664"

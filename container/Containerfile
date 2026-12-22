@@ -1,0 +1,68 @@
+# Build and flash environment for SWALI.
+#
+# Installs the exact toolchain versions the MPLAB X projects reference, at the
+# same paths, so the generated nbproject Makefiles work unchanged:
+#   - XC8 v1.34           (beijing, paris)
+#   - MPLAB X v5.25       (make tooling, MPASM for the bootloader, IPE for
+#                          flashing with the ICD3)
+#
+# Both are 32-bit Linux binaries, hence the i386 multiarch libraries.
+
+FROM docker.io/library/debian:bookworm-slim
+
+ARG XC8_VERSION=1.34
+ARG MPLABX_VERSION=5.25
+ARG MCHP_URL=https://ww1.microchip.com/downloads/en/DeviceDoc
+
+RUN dpkg --add-architecture i386 \
+ && apt-get update \
+ && apt-get install -y --no-install-recommends \
+        ca-certificates curl make procps usbutils \
+        libc6:i386 libstdc++6:i386 libx11-6:i386 libxext6:i386 libexpat1:i386 \
+        libusb-1.0-0 \
+ && rm -rf /var/lib/apt/lists/*
+
+# XC8 compiler, free mode (no license server).
+RUN cd /tmp \
+ && curl -fsSL -A 'Mozilla/5.0' -o xc8.run \
+        "${MCHP_URL}/xc8-v${XC8_VERSION}-full-install-linux-installer.run" \
+ && chmod +x xc8.run \
+ && ./xc8.run --mode unattended --unattendedmodeui none \
+        --netservername localhost --LicenseType FreeMode \
+        --prefix /opt/microchip/xc8/v${XC8_VERSION} \
+ && rm -f xc8.run \
+ && /opt/microchip/xc8/v${XC8_VERSION}/bin/xc8 --ver
+
+# MPLAB X: only the 8-bit device support and IPE are needed.
+RUN cd /tmp \
+ && curl -fsSL -A 'Mozilla/5.0' -o mplabx.tar \
+        "${MCHP_URL}/MPLABX-v${MPLABX_VERSION}-linux-installer.tar" \
+ && tar xf mplabx.tar \
+ && rm -f mplabx.tar \
+ && USER=root ./MPLABX-v${MPLABX_VERSION}-linux-installer.sh --nox11 -- \
+        --unattendedmodeui none --mode unattended \
+        --installdir /opt/microchip/mplabx/v${MPLABX_VERSION} \
+        --ipe 1 --collectInfo 0 \
+        --8bitmcu 1 --16bitmcu 0 --32bitmcu 0 --othermcu 0 \
+ && rm -rf /tmp/MPLABX-* \
+ && cd /opt/microchip/mplabx/v${MPLABX_VERSION} \
+ && sed -i "s|^#jdkhome=.*|jdkhome=$(ls -d $PWD/sys/java/jre*)|" \
+        mplab_platform/mplab_ipe/ipecmd.sh \
+ && test -x /opt/microchip/mplabx/v${MPLABX_VERSION}/mpasmx/mpasmx \
+ && test -x /opt/microchip/mplabx/v${MPLABX_VERSION}/mplab_platform/mplab_ipe/ipecmd.sh
+
+# Libraries for the MPLAB X IDE GUI (bundled 64-bit JRE, X11).
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends \
+        libxext6 libxrender1 libxtst6 libxi6 libfreetype6 \
+        fontconfig fonts-dejavu-core \
+ && rm -rf /var/lib/apt/lists/*
+
+ENV PATH=/opt/microchip/xc8/v${XC8_VERSION}/bin:/opt/microchip/mplabx/v${MPLABX_VERSION}/mplab_platform/bin:/opt/microchip/mplabx/v${MPLABX_VERSION}/mplab_platform/mplab_ipe:${PATH} \
+    MPLABX_DIR=/opt/microchip/mplabx/v${MPLABX_VERSION} \
+    HOME=/tmp/home
+
+COPY flash.sh /usr/local/bin/swali-flash
+RUN mkdir -p -m 1777 /tmp/home
+
+WORKDIR /work
