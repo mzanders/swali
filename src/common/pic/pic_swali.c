@@ -53,13 +53,13 @@ void initialize_config_data(void)
     if (config_data[CONFIG_BOOT] != 0xAA)
     {
         // invalid data? clear it out!
-        for (int i = 0; i < 255; i++)
+        for (int i = 0; i < sizeof(config_data); i++)
         {
             config_data[i] = 0;
         }
         config_data[CONFIG_NICKNAME] = 0xFF;
         config_data[CONFIG_BOOT] = 0xAA;
-        config_wait_written(); //takes about 50ms
+        config_wait_written(); // up to ~1s: 256 bytes at ~4ms per EEPROM write
     }
 }
 

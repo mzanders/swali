@@ -21,9 +21,10 @@
 
 #define MAXREADSPERCYCLE 4
 
-static uint8_t data_size;
+static uint16_t data_size;
 static char * user_data;
-static uint8_t equal_count = 0;
+// incremented from the systick interrupt, read from the main loop
+static volatile uint16_t equal_count = 0;
 
 void config_update (void);
 void eeprom_write_local( unsigned int badd,unsigned char bdat );
@@ -49,16 +50,28 @@ void config_init (void * data, unsigned int size)
     systick_register(config_update);
 }
 
+// Blocks until every byte has been compared equal to EEPROM in one full pass.
+// Relies on the systick interrupt running config_update, so interrupts must
+// be enabled. equal_count is 16 bits on an 8-bit core: access it with
+// interrupts disabled to avoid torn reads/writes.
 void config_wait_written (void)
 {
+    uint16_t count;
+
+    di();
     equal_count = 0;
-    while (equal_count < data_size)
-    {};
+    ei();
+    do
+    {
+        di();
+        count = equal_count;
+        ei();
+    } while (count < data_size);
 }
 
 void config_update (void)
 {
-    static uint8_t offset = 0;
+    static uint16_t offset = 0;
     uint8_t count = 0;
     
     if (!eeprom_write_done())
