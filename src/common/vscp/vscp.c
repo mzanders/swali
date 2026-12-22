@@ -582,7 +582,8 @@ static void vscp_process_protocol_event(vscp_event_t * event)
         break;
 
     case VSCP_TYPE_PROTOCOL_EXTENDED_PAGE_READ:
-        if (event->data[0] == nickname)
+        // nickname, page MSB, page LSB, register, [count]
+        if ((event->size >= 4) && (event->data[0] == nickname))
         {
             uint16_t bytes;
             uint16_t byte = 0;
@@ -598,7 +599,7 @@ static void vscp_process_protocol_event(vscp_event_t * event)
 
             // if data byte 4 of the request is present probably more than 1 register should be
             // read/written, therefore check lower 4 bits of the flags and decide
-            if ((event->size) > 3)
+            if ((event->size) > 4)
             {
                 // Number of registers was specified, thus take that value
                 bytes = event->data[4];
@@ -655,7 +656,8 @@ static void vscp_process_protocol_event(vscp_event_t * event)
         break;
 
     case VSCP_TYPE_PROTOCOL_EXTENDED_PAGE_WRITE:
-        if (event->data[0] == nickname)
+        // nickname, page MSB, page LSB, register, data (1..4 bytes)
+        if ((event->size >= 5) && (event->data[0] == nickname))
         {
             uint16_t page;
 
