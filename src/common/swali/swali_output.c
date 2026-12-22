@@ -22,7 +22,7 @@ static uint16_t total_minutes(uint8_t hrs, uint8_t mins);
 #define REG_VERSION       0x02 // read only
 #define REG_ENABLE        0x03 // R/W
 #define REG_CAPABILITIES  0x04 // Read only
-#define REG_STATE         0x05 // read only
+#define REG_STATE         0x05 // R/W  0 = off, 1 = on, 2 = fast flash, 3 = slow flash
 #define REG_ZONE          0x06 // R/W
 #define REG_SUBZONE       0x07 // R/W
 #define REG_NAME          0x10 // R/W max 16chars
