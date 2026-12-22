@@ -42,6 +42,7 @@ extern "C" {
         uint8_t last_state;
         uint8_t on_time_hrs;
         uint8_t on_time_mins;
+        uint8_t timer_fired;   // auto-off sent for the current on-period
         swali_output_config_t * config;
     } swali_output_data_t;
 

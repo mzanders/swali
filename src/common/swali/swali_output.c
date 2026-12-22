@@ -12,6 +12,7 @@ static void write_flag(swali_output_data_t * data, uint8_t flag, uint8_t value);
 static uint8_t read_flag(swali_output_data_t * data, uint8_t flag);
 static uint8_t reg_range(uint8_t reg);
 static uint8_t timer_on(swali_output_data_t * data);
+static uint16_t total_minutes(uint8_t hrs, uint8_t mins);
 
 #define FLAG_ENABLE       0x80
 #define FLAG_INVERT       0x20
@@ -41,6 +42,7 @@ void swali_output_initialize(uint8_t swali_channel, swali_output_config_t * conf
     data->flash_timer = 0;
     data->on_time_hrs = 0;
     data->on_time_mins = 0;
+    data->timer_fired = 0;
     update_output(data);
 }
 
@@ -60,11 +62,15 @@ void swali_output_process(swali_output_data_t * data)
         if ((current_time - data->last_time_ms) > 60000)
         {
             //minute has elapsed
-            data->on_time_mins++;
-            if (data->on_time_mins == 60)
+            // saturate at 255h59m rather than wrapping back to 0
+            if ((data->on_time_hrs < 255) || (data->on_time_mins < 59))
             {
-                data->on_time_hrs++;
-                data->on_time_mins = 0;
+                data->on_time_mins++;
+                if (data->on_time_mins == 60)
+                {
+                    data->on_time_hrs++;
+                    data->on_time_mins = 0;
+                }
             }
             data->last_time_ms = current_time;
         }
@@ -74,13 +80,18 @@ void swali_output_process(swali_output_data_t * data)
         data->last_time_ms = current_time;
         data->on_time_hrs = 0;
         data->on_time_mins = 0;
+        data->timer_fired = 0;
     }
 
-    /* timer expired, send an event to turn off all outputs */
-    if (timer_on(data) &&
-            (data->on_time_hrs == data->config->on_time_hrs) &&
-            (data->on_time_mins == data->config->on_time_mins))
+    /* timer expired, send an event to turn off all outputs.
+     * Compare total minutes so a configured minutes value >= 60 works and a
+     * setting lowered below the elapsed time still fires. Fire only once per
+     * on-period so a channel that stays on doesn't flood the bus. */
+    if (data->state && timer_on(data) && !data->timer_fired &&
+            (total_minutes(data->on_time_hrs, data->on_time_mins) >=
+             total_minutes(data->config->on_time_hrs, data->config->on_time_mins)))
     {
+        data->timer_fired = 1;
         send_control_event(data);
     }
 
@@ -308,4 +319,9 @@ static uint8_t reg_range(uint8_t reg)
 static uint8_t timer_on(swali_output_data_t * data)
 {
     return ((data->config->on_time_hrs > 0) || (data->config->on_time_mins > 0));
+}
+
+static uint16_t total_minutes(uint8_t hrs, uint8_t mins)
+{
+    return ((uint16_t) hrs * 60) + mins;
 }
