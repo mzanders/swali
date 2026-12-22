@@ -847,7 +847,7 @@ static uint8_t vscp_get_reg_std_value(uint8_t reg)
 
 static void vscp_set_reg_std_value(uint8_t reg, uint8_t value)
 {
-    switch (reg)
+    switch (vscp_std_reg_range(reg))
     {
     case VSCP_REG_NODE_ERROR_COUNTER:
         vscp_error_counter = 0;
